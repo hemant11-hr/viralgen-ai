@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViralGen AI - Multi-Modal Ad Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-robot me-2"></i>ViralGen AI
+            </a>
+            <div class="ms-auto">
+                <button class="btn btn-outline-light me-2" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="btn btn-primary" onclick="showHistory()">
+                    <i class="fas fa-history me-2"></i>History
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <!-- Input Panel -->
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0"><i class="fas fa-pen me-2"></i>Create Your Ad</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="adForm">
+                            <div class="mb-3">
+                                <label class="form-label">Product Name *</label>
+                                <input type="text" class="form-control" id="productName" 
+                                       placeholder="e.g., Luxury Watch" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Product Description</label>
+                                <textarea class="form-control" id="productDescription" rows="3" 
+                                          placeholder="Describe your product..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Target Audience</label>
+                                <input type="text" class="form-control" id="targetAudience" 
+                                       placeholder="e.g., Young professionals, ages 25-40">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Platform</label>
+                                    <select class="form-select" id="platform">
+                                        <option value="Instagram">Instagram</option>
+                                        <option value="Facebook">Facebook</option>
+                                        <option value="LinkedIn">LinkedIn</option>
+                                        <option value="Twitter">Twitter</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Tone</label>
+                                    <select class="form-select" id="tone">
+                                        <option value="Professional">Professional</option>
+                                        <option value="Funny">Funny</option>
+                                        <option value="Luxury">Luxury</option>
+                                        <option value="Urgent Sale">Urgent Sale</option>
+                                        <option value="Casual">Casual</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg w-100" id="generateBtn">
+                                <i class="fas fa-magic me-2"></i>Generate Ad
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Quick Templates -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Templates</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-outline-info btn-sm" onclick="loadTemplate('luxury')">
+                                ⌚ Luxury Watch
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="loadTemplate('shoes')">
+                                👟 Red Shoes
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="loadTemplate('tech')">
+                                💻 Tech Gadget
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="loadTemplate('fitness')">
+                                💪 Fitness Product
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="col-lg-7">
+                <div id="loadingSpinner" class="text-center py-5" style="display: none;">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h5 class="mt-3">Generating your viral ad...</h5>
+                    <p class="text-muted">This may take 10-30 seconds</p>
+                </div>
+
+                <div id="resultsSection" style="display: none;">
+                    <!-- Ad Copy Card -->
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-copy me-2"></i>Ad Copy</h5>
+                            <div>
+                                <button class="btn btn-sm btn-outline-light" onclick="copyText('adCopy')">
+                                    <i class="fas fa-clipboard"></i> Copy All
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body" id="adCopy">
+                            <div class="mb-3">
+                                <small class="text-muted">HEADLINE</small>
+                                <h4 class="ad-headline" id="headlineText"></h4>
+                                <button class="btn btn-sm btn-link regenerate-btn" onclick="regenerateField('headline')">
+                                    <i class="fas fa-redo"></i> Regenerate
+                                </button>
+                            </div>
+                            <div class="mb-3">
+                                <small class="text-muted">CAPTION</small>
+                                <p class="ad-caption" id="captionText"></p>
+                                <button class="btn btn-sm btn-link regenerate-btn" onclick="regenerateField('caption')">
+                                    <i class="fas fa-redo"></i> Regenerate
+                                </button>
+                            </div>
+                            <div class="mb-3">
+                                <small class="text-muted">CALL TO ACTION</small>
+                                <h5 class="ad-cta" id="ctaText"></h5>
+                                <button class="btn btn-sm btn-link regenerate-btn" onclick="regenerateField('cta')">
+                                    <i class="fas fa-redo"></i> Regenerate
+                                </button>
+                            </div>
+                            <div>
+                                <small class="text-muted">HASHTAGS</small>
+                                <p class="ad-hashtags" id="hashtagsText"></p>
+                                <button class="btn btn-sm btn-link regenerate-btn" onclick="regenerateField('hashtags')">
+                                    <i class="fas fa-redo"></i> Regenerate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Image Prompt Card -->
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-image me-2"></i>AI Image Prompt</h5>
+                            <button class="btn btn-sm btn-outline-light" onclick="regenerateField('image_prompt')">
+                                <i class="fas fa-redo"></i> Regenerate
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <p class="image-prompt" id="imagePromptText"></p>
+                        </div>
+                    </div>
+
+                    <!-- Generated Poster -->
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-palette me-2"></i>Generated Poster</h5>
+                            <div>
+                                <button class="btn btn-sm btn-success" id="downloadBtn">
+                                    <i class="fas fa-download me-1"></i> Download Poster
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body text-center">
+                            <img id="posterImage" src="" alt="Generated Poster" class="img-fluid rounded">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="modal fade" id="historyModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-history me-2"></i>Generation History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="historyContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentAdId = null;
+        let currentData = {};
+
+        function getFormData() {
+            return {
+                product_name: document.getElementById('productName').value,
+                product_description: document.getElementById('productDescription').value,
+                target_audience: document.getElementById('targetAudience').value,
+                platform: document.getElementById('platform').value,
+                tone: document.getElementById('tone').value
+            };
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
+            document.getElementById('resultsSection').style.display = show ? 'none' : 'block';
+            document.getElementById('generateBtn').disabled = show;
+        }
+
+        async function generateAd() {
+            const formData = getFormData();
+            
+            if (!formData.product_name) {
+                alert('Please enter a product name');
+                return;
+            }
+
+            showLoading(true);
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data);
+                    currentAdId = data.id;
+                    currentData = formData;
+                } else {
+                    alert('Error: ' + (data.error || 'Generation failed'));
+                }
+            } catch (error) {
+                alert('Error connecting to server: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('headlineText').textContent = data.headline;
+            document.getElementById('captionText').textContent = data.caption;
+            document.getElementById('ctaText').textContent = data.cta;
+            document.getElementById('hashtagsText').textContent = data.hashtags;
+            document.getElementById('imagePromptText').textContent = data.image_prompt;
+            
+            const posterImg = document.getElementById('posterImage');
+            posterImg.src = data.poster_path || data.image_path || '';
+            
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.onclick = () => window.location.href = `/download/poster/${data.id}`;
+        }
+
+        async function regenerateField(field) {
+            const formData = getFormData();
+            showLoading(true);
+
+            try {
+                const response = await fetch('/regenerate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        field: field,
+                        ...formData
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (field === 'headline') document.getElementById('headlineText').textContent = data[field];
+                    else if (field === 'caption') document.getElementById('captionText').textContent = data[field];
+                    else if (field === 'cta') document.getElementById('ctaText').textContent = data[field];
+                    else if (field === 'hashtags') document.getElementById('hashtagsText').textContent = data[field];
+                    else if (field === 'image_prompt') document.getElementById('imagePromptText').textContent = data[field];
+                }
+            } catch (error) {
+                alert('Error regenerating: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function copyText(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            });
+        }
+
+        async function showHistory() {
+            const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+            modal.show();
+            
+            try {
+                const response = await fetch('/history');
+                const history = await response.json();
+                
+                let html = '';
+                if (history.length === 0) {
+                    html = '<p class="text-center">No history yet. Generate your first ad!</p>';
+                } else {
+                    html = '<div class="list-group">';
+                    history.forEach(item => {
+                        html += `
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between">
+                                    <h6>${item.product_name} - ${item.tone}</h6>
+                                    <small>${new Date(item.created_at).toLocaleString()}</small>
+                                </div>
+                                <p class="mb-1"><strong>Headline:</strong> ${item.headline}</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-primary" onclick="viewOldAd(${item.id})">
+                                        View Details
+                                    </button>
+                                    ${item.poster_path ? `<a href="/download/poster/${item.id}" class="btn btn-sm btn-success">Download</a>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                }
+                document.getElementById('historyContent').innerHTML = html;
+            } catch (error) {
+                document.getElementById('historyContent').innerHTML = '<p class="text-danger">Error loading history</p>';
+            }
+        }
+
+        function loadTemplate(type) {
+            const templates = {
+                luxury: {
+                    name: 'Luxury Watch',
+                    description: 'Premium handcrafted Swiss watch with diamond bezel and leather strap',
+                    audience: 'High-income professionals, ages 30-55',
+                    platform: 'Instagram',
+                    tone: 'Luxury'
+                },
+                shoes: {
+                    name: 'Red Running Shoes',
+                    description: 'Limited edition red sneakers with advanced cushioning technology',
+                    audience: 'Fitness enthusiasts and sneaker collectors, ages 18-35',
+                    platform: 'Instagram',
+                    tone: 'Urgent Sale'
+                },
+                tech: {
+                    name: 'Smart Home Hub',
+                    description: 'AI-powered home automation system with voice control',
+                    audience: 'Tech-savvy homeowners, ages 25-45',
+                    platform: 'LinkedIn',
+                    tone: 'Professional'
+                },
+                fitness: {
+                    name: 'Smart Fitness Watch',
+                    description: 'Advanced fitness tracker with heart rate monitoring and GPS',
+                    audience: 'Health-conscious individuals, ages 20-40',
+                    platform: 'Facebook',
+                    tone: 'Casual'
+                }
+            };
+
+            const template = templates[type];
+            document.getElementById('productName').value = template.name;
+            document.getElementById('productDescription').value = template.description;
+            document.getElementById('targetAudience').value = template.audience;
+            document.getElementById('platform').value = template.platform;
+            document.getElementById('tone').value = template.tone;
+        }
+
+        // Theme Toggle
+        document.getElementById('themeToggle').addEventListener('click', function() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-bs-theme');
+            const newTheme = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-bs-theme', newTheme);
+            
+            const icon = this.querySelector('i');
+            icon.className = newTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        });
+
+        // Form Submit
+        document.getElementById('adForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateAd();
+        });
+
+        // Initialize with template on load
+        window.addEventListener('load', function() {
+            loadTemplate('luxury');
+        });
+    </script>
+</body>
+</html>
